@@ -1,0 +1,954 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>LifeOS — Smart Daily & Goal Tracker</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@400;500;600;700&display=swap');
+
+        :root {
+            --bg-ios: #F2F2F7;
+            --card-bg: #FFFFFF;
+            --text-primary: #000000;
+            --text-secondary: #8E8E93;
+            --accent-blue: #007AFF;
+            --accent-green: #34C759;
+            --accent-orange: #FF9500;
+            --accent-purple: #AF52DE;
+            --accent-red: #FF3B30;
+            --border-color: rgba(60, 60, 67, 0.12);
+        }
+
+        .dark {
+            --bg-ios: #000000;
+            --card-bg: #1C1C1E;
+            --text-primary: #FFFFFF;
+            --text-secondary: #8E8E93;
+            --border-color: rgba(84, 84, 88, 0.35);
+        }
+
+        * {
+            -webkit-tap-highlight-color: transparent;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #111;
+            font-family: 'Cairo', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            color: var(--text-primary);
+        }
+
+        /* iPhone Frame Simulation on Desktop, Fullscreen on Mobile */
+        .iphone-shell {
+            width: 100%;
+            max-width: 430px;
+            height: 100vh;
+            max-height: 932px;
+            background-color: var(--bg-ios);
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            transition: background-color 0.3s ease;
+        }
+
+        @media (min-width: 480px) {
+            .iphone-shell {
+                height: 880px;
+                border-radius: 50px;
+                border: 12px solid #2c2c2e;
+                box-shadow: 0 30px 60px rgba(0, 0, 0, 0.6);
+            }
+        }
+
+        .dynamic-island {
+            width: 120px;
+            height: 32px;
+            background: #000;
+            border-radius: 20px;
+            margin: 10px auto 4px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 12px;
+            z-index: 50;
+            flex-shrink: 0;
+        }
+
+        .ios-card {
+            background-color: var(--card-bg);
+            border-radius: 20px;
+            padding: 16px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+            border: 0.5px solid var(--border-color);
+            transition: transform 0.15s ease, background-color 0.3s ease;
+        }
+
+        .ios-card:active {
+            transform: scale(0.985);
+        }
+
+        .scroll-area {
+            flex: 1;
+            overflow-y: auto;
+            padding: 12px 16px 100px;
+            scrollbar-width: none;
+        }
+        .scroll-area::-webkit-scrollbar { display: none; }
+
+        .tab-bar {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 82px;
+            background: rgba(255, 255, 255, 0.82);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-top: 0.5px solid var(--border-color);
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            padding-bottom: 18px;
+            z-index: 40;
+        }
+
+        .dark .tab-bar {
+            background: rgba(28, 28, 30, 0.85);
+        }
+
+        .tab-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            background: none;
+            border: none;
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+
+        .tab-btn.active {
+            color: var(--accent-blue);
+        }
+
+        .ios-btn {
+            background-color: var(--accent-blue);
+            color: white;
+            border: none;
+            border-radius: 14px;
+            padding: 10px 16px;
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            transition: opacity 0.2s, transform 0.1s;
+        }
+        .ios-btn:active { opacity: 0.8; transform: scale(0.97); }
+
+        .ios-input {
+            width: 100%;
+            background: var(--bg-ios);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 10px 14px;
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: 14px;
+            outline: none;
+        }
+
+        .progress-ring-circle {
+            transition: stroke-dashoffset 0.5s ease;
+            transform: rotate(-90deg);
+            transform-origin: 50% 50%;
+        }
+
+        .chat-bubble-user {
+            background-color: var(--accent-blue);
+            color: #fff;
+            border-radius: 18px 18px 4px 18px;
+            padding: 10px 14px;
+            max-width: 82%;
+            align-self: flex-end;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .chat-bubble-ai {
+            background-color: var(--card-bg);
+            color: var(--text-primary);
+            border: 0.5px solid var(--border-color);
+            border-radius: 18px 18px 18px 4px;
+            padding: 12px 14px;
+            max-width: 88%;
+            align-self: flex-start;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+    </style>
+</head>
+<body>
+
+<div class="iphone-shell" id="appShell">
+    <!-- Top iOS Status & Dynamic Island -->
+    <div class="px-6 pt-2 flex justify-between items-center text-xs font-semibold select-none">
+        <span id="clockDisplay">09:41</span>
+        <div class="dynamic-island">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span class="text-[10px] text-white/80 font-medium">LifeOS</span>
+        </div>
+        <div class="flex items-center gap-2">
+            <button onclick="toggleDarkMode()" class="text-sm" title="Theme">🌓</button>
+            <button onclick="toggleLanguage()" id="langBtn" class="bg-blue-500/15 text-blue-500 px-2 py-0.5 rounded-full text-[11px] font-bold">EN</button>
+        </div>
+    </div>
+
+    <!-- Header -->
+    <header class="px-5 pt-3 pb-2 flex justify-between items-end">
+        <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-gray-400" id="dateSubtitle"></p>
+            <h1 class="text-2xl font-extrabold tracking-tight" id="pageTitle">اليوم</h1>
+        </div>
+        <button onclick="simulateNewDay()" class="text-xs bg-orange-500/15 text-orange-500 px-3 py-1.5 rounded-full font-bold hover:bg-orange-500/25 transition" id="newDayBtn">
+            🔄 يوم جديد
+        </button>
+    </header>
+
+    <!-- Main Scrollable Content -->
+    <main class="scroll-area" id="mainContent">
+        <!-- TAB 1: TODAY -->
+        <section id="tab-today" class="space-y-4">
+            <!-- Summary Rings Card -->
+            <div class="ios-card flex items-center justify-between">
+                <div class="space-y-1.5">
+                    <h2 class="font-bold text-base" id="summaryTitle">ملخص إنجاز اليوم</h2>
+                    <p class="text-xs text-gray-400" id="resetNote">يتجدد تلقائياً عند منتصف الليل</p>
+                    <div class="flex gap-3 pt-1 text-xs font-semibold">
+                        <span class="text-emerald-500">🕌 <span id="prayerCountText">0/5</span></span>
+                        <span class="text-blue-500">📚 <span id="studyCountText">0/8h</span></span>
+                        <span class="text-orange-500">🔥 <span id="calCountText">0/2000</span></span>
+                    </div>
+                </div>
+                <div class="relative w-20 h-20 flex items-center justify-center">
+                    <svg class="w-20 h-20">
+                        <circle stroke="rgba(142,142,147,0.2)" stroke-width="7" fill="transparent" r="32" cx="40" cy="40"/>
+                        <circle id="overallRing" class="progress-ring-circle" stroke="#34C759" stroke-width="7" stroke-linecap="round" fill="transparent" r="32" cx="40" cy="40" stroke-dasharray="201" stroke-dashoffset="201"/>
+                    </svg>
+                    <span id="overallPercent" class="absolute text-sm font-extrabold">0%</span>
+                </div>
+            </div>
+
+            <!-- 5 Daily Prayers Widget -->
+            <div class="ios-card space-y-3">
+                <div class="flex justify-between items-center">
+                    <div class="flex items-center gap-2">
+                        <span class="w-8 h-8 rounded-xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center text-base">🕌</span>
+                        <div>
+                            <h3 class="font-bold text-sm" id="prayersTitle">الصلوات الخمس</h3>
+                            <p class="text-[11px] text-gray-400" id="prayersSub">تتجدد يومياً إلى 0</p>
+                        </div>
+                    </div>
+                    <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-500" id="prayerBadge">0 / 5</span>
+                </div>
+                <div class="grid grid-cols-5 gap-1.5" id="prayerButtons"></div>
+            </div>
+
+            <!-- Study Hours Tracker -->
+            <div class="ios-card space-y-3">
+                <div class="flex justify-between items-center">
+                    <div class="flex items-center gap-2">
+                        <span class="w-8 h-8 rounded-xl bg-blue-500/15 text-blue-500 flex items-center justify-center text-base">📚</span>
+                        <div>
+                            <h3 class="font-bold text-sm" id="studyTitle">ساعات الدراسة</h3>
+                            <p class="text-[11px] text-gray-400" id="studyGoalLabel">الهدف اليومي: 8 ساعات</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <button onclick="adjustStudy(-0.5)" class="w-7 h-7 rounded-full bg-gray-500/15 font-bold text-sm">-</button>
+                        <span class="text-sm font-extrabold min-w-[48px] text-center" id="studyDisplay">0 / 8</span>
+                        <button onclick="adjustStudy(0.5)" class="w-7 h-7 rounded-full bg-blue-500 text-white font-bold text-sm">+</button>
+                    </div>
+                </div>
+                <div class="w-full h-2.5 bg-gray-500/15 rounded-full overflow-hidden">
+                    <div id="studyBar" class="h-full bg-blue-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+                </div>
+                <div class="flex justify-between items-center text-[11px] text-gray-400">
+                    <span id="studyTargetHint">تعديل الهدف اليومي:</span>
+                    <input type="number" id="studyTargetInput" value="8" min="1" max="16" onchange="updateStudyTarget(this.value)" class="w-14 text-center bg-gray-500/10 rounded-lg py-0.5 font-bold text-blue-500 outline-none">
+                </div>
+            </div>
+
+            <!-- Recurring Daily Tasks -->
+            <div class="ios-card space-y-3">
+                <div class="flex justify-between items-center">
+                    <h3 class="font-bold text-sm" id="dailyTasksTitle">مهامي اليومية المتجددة</h3>
+                    <span class="text-[11px] text-blue-500 font-semibold" id="autoResetTag">تلقائي كل يوم</span>
+                </div>
+                <div class="flex gap-2">
+                    <input type="text" id="newTaskInput" class="ios-input text-xs" placeholder="أضف مهمة تتكرر يومياً...">
+                    <button onclick="addDailyTask()" class="ios-btn px-4 text-xs">+</button>
+                </div>
+                <div id="dailyTasksList" class="space-y-2"></div>
+            </div>
+        </section>
+
+        <!-- TAB 2: GOALS & NUTRITION -->
+        <section id="tab-goals" class="space-y-4 hidden">
+            <!-- Weight Loss & Calorie Goal Card -->
+            <div class="ios-card space-y-3">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <span class="text-[11px] font-bold uppercase text-orange-500" id="monthlyGoalBadge">هدف الشهر</span>
+                        <h3 class="font-extrabold text-base mt-0.5" id="weightGoalTitle">خسارة 10 كجم خلال شهر</h3>
+                    </div>
+                    <span class="text-xs font-bold bg-orange-500/15 text-orange-500 px-2.5 py-1 rounded-full" id="calRemainingTag">متبقي 2000 سعرة</span>
+                </div>
+
+                <!-- Calories Bar -->
+                <div class="space-y-1">
+                    <div class="flex justify-between text-xs font-semibold">
+                        <span id="calConsumedLabel">المستهلك اليوم: 1500 / 2000 سعرة</span>
+                        <span id="calPercentText">75%</span>
+                    </div>
+                    <div class="w-full h-3 bg-gray-500/15 rounded-full overflow-hidden">
+                        <div id="calBar" class="h-full bg-gradient-to-r from-orange-400 to-red-500 rounded-full transition-all duration-300" style="width: 75%"></div>
+                    </div>
+                </div>
+
+                <!-- Quick Add Meal / Calories -->
+                <div class="grid grid-cols-3 gap-2 pt-1">
+                    <input type="text" id="mealNameInput" class="ios-input col-span-1 text-xs" placeholder="الوجبة">
+                    <input type="number" id="mealCalInput" class="ios-input col-span-1 text-xs" placeholder="السعرات">
+                    <button onclick="addCalories()" class="ios-btn col-span-1 text-xs bg-orange-500" id="addCalBtn">إضافة</button>
+                </div>
+
+                <!-- Weight Progress -->
+                <div class="pt-2 border-t border-gray-500/15 flex justify-between items-center text-xs">
+                    <span id="weightProgressText">الوزن المفقود: 2.5 / 10 كجم</span>
+                    <div class="flex items-center gap-1.5">
+                        <button onclick="updateWeightLost(-0.5)" class="px-2 py-1 rounded-lg bg-gray-500/15 font-bold">-0.5</button>
+                        <button onclick="updateWeightLost(0.5)" class="px-2 py-1 rounded-lg bg-emerald-500 text-white font-bold">+0.5 كجم</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Custom Long-Term Goals -->
+            <div class="ios-card space-y-3">
+                <h3 class="font-bold text-sm" id="futureGoalsTitle">أهدافي للأشهر المقبلة</h3>
+                <div class="space-y-2">
+                    <input type="text" id="goalTitleInput" class="ios-input text-xs" placeholder="عنوان الهدف (مثلاً: إتقان البرمجة)">
+                    <div class="flex gap-2">
+                        <input type="text" id="goalDurationInput" class="ios-input text-xs" placeholder="المدة (مثلاً: 3 أشهر)">
+                        <button onclick="addCustomGoal()" class="ios-btn text-xs whitespace-nowrap" id="addGoalBtn">إضافة هدف</button>
+                    </div>
+                </div>
+                <div id="customGoalsList" class="space-y-2.5 pt-1"></div>
+            </div>
+        </section>
+
+        <!-- TAB 3: GEMINI AI COACH -->
+        <section id="tab-ai" class="space-y-3 hidden h-full flex flex-col">
+            <div class="ios-card space-y-2">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xl">✨</span>
+                        <div>
+                            <h3 class="font-bold text-sm" id="aiHeaderTitle">مساعد Gemini الذكي</h3>
+                            <p class="text-[11px] text-gray-400" id="aiHeaderSub">ينظم جدولك، سعراتك، وخطتك الشهرية</p>
+                        </div>
+                    </div>
+                    <button onclick="toggleApiKeyBox()" class="text-[11px] text-blue-500 font-bold underline" id="apiKeyToggleBtn">مفتاح API</button>
+                </div>
+                <div id="apiKeyBox" class="hidden pt-2 space-y-1.5">
+                    <input type="password" id="geminiApiKey" class="ios-input text-xs" placeholder="أدخل Gemini API Key الخاص بك (اختياري)">
+                    <p class="text-[10px] text-gray-400" id="apiKeyHint">بدون مفتاح سيعمل المساعد الذكي المدمج لتحليل بياناتك فوراً.</p>
+                </div>
+            </div>
+
+            <!-- Quick AI Prompts -->
+            <div class="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
+                <button onclick="askQuickAI('plan_weight')" class="shrink-0 text-xs bg-purple-500/15 text-purple-500 font-semibold px-3 py-1.5 rounded-full" id="chipWeight">🥗 خطة تنحيف 10 كجم</button>
+                <button onclick="askQuickAI('analyze_today')" class="shrink-0 text-xs bg-blue-500/15 text-blue-500 font-semibold px-3 py-1.5 rounded-full" id="chipAnalyze">📊 قيّم إنجازي اليوم</button>
+                <button onclick="askQuickAI('study_schedule')" class="shrink-0 text-xs bg-emerald-500/15 text-emerald-500 font-semibold px-3 py-1.5 rounded-full" id="chipStudy">⏱️ جدول 8 ساعات دراسة</button>
+            </div>
+
+            <!-- Chat Messages -->
+            <div id="chatContainer" class="flex-1 space-y-2.5 overflow-y-auto min-h-[300px] p-1 flex flex-col"></div>
+
+            <!-- Chat Input -->
+            <div class="flex gap-2 pt-1">
+                <input type="text" id="aiPromptInput" class="ios-input text-xs" placeholder="اسأل Gemini عن خطتك أو سعراتك..." onkeypress="if(event.key==='Enter') sendAIMessage()">
+                <button onclick="sendAIMessage()" class="ios-btn px-4 text-xs bg-purple-600" id="sendAiBtn">إرسال</button>
+            </div>
+        </section>
+
+        <!-- TAB 4: ACHIEVEMENTS & HISTORY -->
+        <section id="tab-stats" class="space-y-4 hidden">
+            <div class="grid grid-cols-2 gap-3">
+                <div class="ios-card text-center">
+                    <span class="text-2xl">🔥</span>
+                    <p class="text-2xl font-extrabold mt-1" id="streakCount">1</p>
+                    <p class="text-xs text-gray-400" id="streakLabel">أيام الالتزام المتتالية</p>
+                </div>
+                <div class="ios-card text-center">
+                    <span class="text-2xl">🏆</span>
+                    <p class="text-2xl font-extrabold mt-1" id="totalCompletedCount">0</p>
+                    <p class="text-xs text-gray-400" id="completedLabel">إجمالي المهام المنجزة</p>
+                </div>
+            </div>
+
+            <div class="ios-card space-y-3">
+                <h3 class="font-bold text-sm" id="historyTitle">سجل الأيام السابقة (الأرشيف التلقائي)</h3>
+                <p class="text-xs text-gray-400" id="historySub">عند بداية كل يوم جديد، يتم حفظ إنجاز الأمس هنا وتصفير عدادات اليوم.</p>
+                <div id="historyList" class="space-y-2"></div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Bottom iOS Tab Bar -->
+    <nav class="tab-bar">
+        <button class="tab-btn active" onclick="switchTab('today', this)">
+            <span class="text-xl">📅</span>
+            <span id="navToday">اليوم</span>
+        </button>
+        <button class="tab-btn" onclick="switchTab('goals', this)">
+            <span class="text-xl">🎯</span>
+            <span id="navGoals">الأهداف</span>
+        </button>
+        <button class="tab-btn" onclick="switchTab('ai', this)">
+            <span class="text-xl">✨</span>
+            <span id="navAI">Gemini AI</span>
+        </button>
+        <button class="tab-btn" onclick="switchTab('stats', this)">
+            <span class="text-xl">🏆</span>
+            <span id="navStats">إنجازاتي</span>
+        </button>
+    </nav>
+</div>
+
+<script>
+    // --- TRANSLATIONS ---
+    const i18n = {
+        ar: {
+            dir: 'rtl',
+            langBtn: 'EN',
+            newDayBtn: '🔄 يوم جديد',
+            tabs: { today: 'اليوم', goals: 'الأهداف', ai: 'Gemini AI', stats: 'إنجازاتي' },
+            summaryTitle: 'ملخص إنجاز اليوم',
+            resetNote: 'يتجدد تلقائياً عند منتصف الليل',
+            prayersTitle: 'الصلوات الخمس',
+            prayersSub: 'تتجدد يومياً إلى 0',
+            prayers: ['الفجر', 'الظهر', 'العصر', 'المغرب', 'العشاء'],
+            studyTitle: 'ساعات الدراسة',
+            studyGoalLabel: (t) => `الهدف اليومي: ${t} ساعات`,
+            studyTargetHint: 'تعديل الهدف اليومي:',
+            dailyTasksTitle: 'مهامي اليومية المتجددة',
+            autoResetTag: 'تلقائي كل يوم',
+            newTaskPlaceholder: 'أضف مهمة تتكرر يومياً...',
+            monthlyGoalBadge: 'هدف الشهر',
+            weightGoalTitle: 'خسارة 10 كجم خلال شهر',
+            calRemainingTag: (rem) => rem >= 0 ? `متبقي ${rem} سعرة` : `تجاوزت بـ ${Math.abs(rem)}`,
+            calConsumedLabel: (c, t) => `المستهلك اليوم: ${c} / ${t} سعرة`,
+            mealPlaceholder: 'الوجبة',
+            calPlaceholder: 'السعرات',
+            addBtn: 'إضافة',
+            weightProgressText: (lost) => `الوزن المفقود: ${lost} / 10 كجم`,
+            futureGoalsTitle: 'أهدافي للأشهر المقبلة',
+            goalTitlePlaceholder: 'عنوان الهدف (مثلاً: إتقان البرمجة)',
+            goalDurPlaceholder: 'المدة (مثلاً: 3 أشهر)',
+            addGoalBtn: 'إضافة هدف',
+            aiHeaderTitle: 'مساعد Gemini الذكي',
+            aiHeaderSub: 'ينظم جدولك، سعراتك، وخطتك الشهرية',
+            apiKeyToggle: 'مفتاح API',
+            chipWeight: '🥗 خطة تنحيف 10 كجم',
+            chipAnalyze: '📊 قيّم إنجازي اليوم',
+            chipStudy: '⏱️ جدول 8 ساعات دراسة',
+            aiPlaceholder: 'اسأل Gemini عن خطتك أو سعراتك...',
+            sendBtn: 'إرسال',
+            streakLabel: 'أيام الالتزام المتتالية',
+            completedLabel: 'إجمالي المهام المنجزة',
+            historyTitle: 'سجل الأيام السابقة (الأرشيف التلقائي)',
+            historySub: 'عند بداية كل يوم جديد، يتم حفظ إنجاز الأمس هنا وتصفير عدادات اليوم.',
+            noHistory: 'لا يوجد سجل لأيام سابقة بعد. جرّب زر "يوم جديد" لمعاينة التصفير التلقائي!',
+            aiWelcome: 'أهلاً بك! أنا مساعدك الذكي Gemini. أتابع صلواتك، ساعات دراستك، وسعراتك الحرارية لتحقيق أهدافك. كيف أساعدك اليوم؟'
+        },
+        en: {
+            dir: 'ltr',
+            langBtn: 'عربي',
+            newDayBtn: '🔄 New Day',
+            tabs: { today: 'Today', goals: 'Goals', ai: 'Gemini AI', stats: 'Achievements' },
+            summaryTitle: "Today's Progress",
+            resetNote: 'Auto-resets daily at midnight',
+            prayersTitle: '5 Daily Prayers',
+            prayersSub: 'Resets to 0 every morning',
+            prayers: ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'],
+            studyTitle: 'Study Hours',
+            studyGoalLabel: (t) => `Daily Target: ${t} hours`,
+            studyTargetHint: 'Edit daily target:',
+            dailyTasksTitle: 'Recurring Daily Tasks',
+            autoResetTag: 'Auto-Daily',
+            newTaskPlaceholder: 'Add a daily recurring task...',
+            monthlyGoalBadge: 'MONTHLY GOAL',
+            weightGoalTitle: 'Lose 10 kg in 1 Month',
+            calRemainingTag: (rem) => rem >= 0 ? `${rem} kcal left` : `Over by ${Math.abs(rem)}`,
+            calConsumedLabel: (c, t) => `Consumed today: ${c} / ${t} kcal`,
+            mealPlaceholder: 'Meal',
+            calPlaceholder: 'Calories',
+            addBtn: 'Add',
+            weightProgressText: (lost) => `Weight lost: ${lost} / 10 kg`,
+            futureGoalsTitle: 'Upcoming Months Goals',
+            goalTitlePlaceholder: 'Goal title (e.g. Learn React)',
+            goalDurPlaceholder: 'Duration (e.g. 3 Months)',
+            addGoalBtn: 'Add Goal',
+            aiHeaderTitle: 'Gemini AI Coach',
+            aiHeaderSub: 'Organizes your schedule, calories & monthly goals',
+            apiKeyToggle: 'API Key',
+            chipWeight: '🥗 10kg Weight Loss Plan',
+            chipAnalyze: '📊 Analyze Today',
+            chipStudy: '⏱️ 8h Study Schedule',
+            aiPlaceholder: 'Ask Gemini about your plan or calories...',
+            sendBtn: 'Send',
+            streakLabel: 'Day Streak',
+            completedLabel: 'Total Tasks Done',
+            historyTitle: 'Previous Days Archive (Auto-Reset Log)',
+            historySub: 'Every new day archives yesterday’s stats here and resets daily counters to 0.',
+            noHistory: 'No archived days yet. Tap "New Day" at the top to test the automatic daily reset!',
+            aiWelcome: 'Hello! I am your Gemini AI Coach. I track your prayers, study hours, and calories to hit your goals. How can I help today?'
+        }
+    };
+
+    // --- STATE MANAGEMENT ---
+    const getTodayKey = () => new Date().toISOString().split('T')[0];
+
+    let state = JSON.parse(localStorage.getItem('lifeos_state')) || {
+        lang: 'ar',
+        dark: false,
+        lastActiveDate: getTodayKey(),
+        prayers: [false, false, false, false, false],
+        studyHours: 0,
+        studyTarget: 8,
+        caloriesConsumed: 1500,
+        caloriesTarget: 2000,
+        weightLost: 2.5,
+        streak: 1,
+        totalCompleted: 12,
+        dailyTasks: [
+            { id: 1, textAr: 'قراءة أذكار الصباح والمساء', textEn: 'Morning & Evening Adhkar', done: false },
+            { id: 2, textAr: 'مشي سريع 30 دقيقة', textEn: '30 mins brisk walking', done: false }
+        ],
+        customGoals: [
+            { id: 101, title: 'إنقاص الوزن 10 كيلو', duration: 'شهر واحد', progress: 25 },
+            { id: 102, title: 'إنهاء كورس البرمجة وبناء 3 مشاريع', duration: '3 أشهر', progress: 40 }
+        ],
+        history: [],
+        apiKey: ''
+    };
+
+    let currentTab = 'today';
+
+    function saveState() {
+        localStorage.setItem('lifeos_state', JSON.stringify(state));
+    }
+
+    // --- DAILY AUTO-RESET ENGINE ---
+    function checkDailyReset(force = false) {
+        const today = getTodayKey();
+        if (force || state.lastActiveDate !== today) {
+            const prayersDone = state.prayers.filter(Boolean).length;
+            const tasksDone = state.dailyTasks.filter(t => t.done).length;
+            const score = calculateOverallPercent();
+
+            state.history.unshift({
+                date: force ? `${state.lastActiveDate} (Demo)` : state.lastActiveDate,
+                prayers: `${prayersDone}/5`,
+                study: `${state.studyHours}/${state.studyTarget}h`,
+                calories: `${state.caloriesConsumed}/${state.caloriesTarget}`,
+                tasks: `${tasksDone}/${state.dailyTasks.length}`,
+                score: `${score}%`
+            });
+
+            if (score >= 50) state.streak += 1;
+
+            // Reset daily metrics to 0
+            state.prayers = [false, false, false, false, false];
+            state.studyHours = 0;
+            state.caloriesConsumed = 0;
+            state.dailyTasks = state.dailyTasks.map(t => ({ ...t, done: false }));
+            state.lastActiveDate = today;
+            saveState();
+        }
+    }
+
+    function simulateNewDay() {
+        checkDailyReset(true);
+        renderAll();
+        alert(state.lang === 'ar'
+            ? 'تم بدء يوم جديد! تم حفظ إنجازات اليوم في الأرشيف وتصفير الصلوات والدراسة والسعرات والمهام اليومية تلقائياً.'
+            : 'New day started! Yesterday was archived and prayers, study hours, calories, and daily tasks reset to 0.');
+    }
+
+    // --- CALCULATIONS ---
+    function calculateOverallPercent() {
+        const pRatio = state.prayers.filter(Boolean).length / 5;
+        const sRatio = Math.min(1, state.studyHours / (state.studyTarget || 1));
+        const tRatio = state.dailyTasks.length ? state.dailyTasks.filter(t => t.done).length / state.dailyTasks.length : 1;
+        return Math.round(((pRatio + sRatio + tRatio) / 3) * 100);
+    }
+
+    // --- INTERACTIONS ---
+    function togglePrayer(idx) {
+        state.prayers[idx] = !state.prayers[idx];
+        if (state.prayers[idx]) state.totalCompleted++;
+        saveState();
+        renderAll();
+    }
+
+    function adjustStudy(delta) {
+        state.studyHours = Math.max(0, Math.min(24, +(state.studyHours + delta).toFixed(1)));
+        saveState();
+        renderAll();
+    }
+
+    function updateStudyTarget(val) {
+        const num = parseFloat(val);
+        if (num > 0 && num <= 24) {
+            state.studyTarget = num;
+            saveState();
+            renderAll();
+        }
+    }
+
+    function addDailyTask() {
+        const input = document.getElementById('newTaskInput');
+        const val = input.value.trim();
+        if (!val) return;
+        state.dailyTasks.push({ id: Date.now(), textAr: val, textEn: val, done: false });
+        input.value = '';
+        saveState();
+        renderAll();
+    }
+
+    function toggleDailyTask(id) {
+        state.dailyTasks = state.dailyTasks.map(t => {
+            if (t.id === id) {
+                if (!t.done) state.totalCompleted++;
+                return { ...t, done: !t.done };
+            }
+            return t;
+        });
+        saveState();
+        renderAll();
+    }
+
+    function deleteDailyTask(id) {
+        state.dailyTasks = state.dailyTasks.filter(t => t.id !== id);
+        saveState();
+        renderAll();
+    }
+
+    function addCalories() {
+        const calInput = document.getElementById('mealCalInput');
+        const mealInput = document.getElementById('mealNameInput');
+        const cals = parseInt(calInput.value);
+        if (!cals || cals <= 0) return;
+        state.caloriesConsumed += cals;
+        calInput.value = '';
+        mealInput.value = '';
+        saveState();
+        renderAll();
+    }
+
+    function updateWeightLost(delta) {
+        state.weightLost = Math.max(0, Math.min(10, +(state.weightLost + delta).toFixed(1)));
+        state.customGoals = state.customGoals.map(g => g.id === 101 ? { ...g, progress: Math.round((state.weightLost / 10) * 100) } : g);
+        saveState();
+        renderAll();
+    }
+
+    function addCustomGoal() {
+        const title = document.getElementById('goalTitleInput').value.trim();
+        const dur = document.getElementById('goalDurationInput').value.trim() || (state.lang === 'ar' ? 'شهر' : '1 Month');
+        if (!title) return;
+        state.customGoals.push({ id: Date.now(), title, duration: dur, progress: 0 });
+        document.getElementById('goalTitleInput').value = '';
+        document.getElementById('goalDurationInput').value = '';
+        saveState();
+        renderAll();
+    }
+
+    function incrementGoalProgress(id) {
+        state.customGoals = state.customGoals.map(g => g.id === id ? { ...g, progress: Math.min(100, g.progress + 10) } : g);
+        saveState();
+        renderAll();
+    }
+
+    // --- NAVIGATION & THEME ---
+    function switchTab(tab, btn) {
+        currentTab = tab;
+        ['today', 'goals', 'ai', 'stats'].forEach(t => {
+            document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
+        });
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        if (btn) btn.classList.add('active');
+        updateHeaderTitle();
+    }
+
+    function updateHeaderTitle() {
+        const t = i18n[state.lang];
+        document.getElementById('pageTitle').textContent = t.tabs[currentTab];
+    }
+
+    function toggleLanguage() {
+        state.lang = state.lang === 'ar' ? 'en' : 'ar';
+        saveState();
+        renderAll();
+    }
+
+    function toggleDarkMode() {
+        state.dark = !state.dark;
+        saveState();
+        renderAll();
+    }
+
+    function toggleApiKeyBox() {
+        document.getElementById('apiKeyBox').classList.toggle('hidden');
+    }
+
+    // --- GEMINI AI INTEGRATION ---
+    function appendChatBubble(text, isUser = false) {
+        const container = document.getElementById('chatContainer');
+        const div = document.createElement('div');
+        div.className = isUser ? 'chat-bubble-user' : 'chat-bubble-ai';
+        div.innerHTML = text.replace(/\n/g, '<br>');
+        container.appendChild(div);
+        container.scrollTop = container.scrollHeight;
+    }
+
+    function askQuickAI(type) {
+        const isAr = state.lang === 'ar';
+        const prompts = {
+            plan_weight: isAr ? 'نظم لي خطة لتحقيق هدف خسارة 10 كيلو خلال شهر بناءً على سعراتي اليوم' : 'Create a 1-month plan to lose 10kg based on my calories today',
+            analyze_today: isAr ? 'قيّم إنجازي اليوم في الصلاة والدراسة والسعرات' : 'Evaluate my progress today in prayers, study, and calories',
+            study_schedule: isAr ? 'قسم لي 8 ساعات دراسة بذكاء خلال اليوم' : 'Divide 8 study hours smartly across my day'
+        };
+        document.getElementById('aiPromptInput').value = prompts[type];
+        sendAIMessage();
+    }
+
+    async function sendAIMessage() {
+        const input = document.getElementById('aiPromptInput');
+        const prompt = input.value.trim();
+        if (!prompt) return;
+
+        appendChatBubble(prompt, true);
+        input.value = '';
+
+        const keyInput = document.getElementById('geminiApiKey').value.trim();
+        if (keyInput) {
+            state.apiKey = keyInput;
+            saveState();
+        }
+
+        const contextSummary = `User Data -> Prayers: ${state.prayers.filter(Boolean).length}/5, Study: ${state.studyHours}/${state.studyTarget}h, Calories: ${state.caloriesConsumed}/${state.caloriesTarget} kcal, Weight Lost: ${state.weightLost}/10kg, Language: ${state.lang}.`;
+
+        if (state.apiKey) {
+            try {
+                const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${state.apiKey}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{ parts: [{ text: `You are an encouraging personal productivity & health coach inside an iOS app. ${contextSummary}\nUser asks: ${prompt}` }] }]
+                    })
+                });
+                const data = await res.json();
+                const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (reply) {
+                    appendChatBubble(reply, false);
+                    return;
+                }
+            } catch (e) {
+                // Fallback to smart built-in engine if key is invalid or offline
+            }
+        }
+
+        // Smart Built-in Coach Response (Works out-of-the-box on GitHub Pages)
+        setTimeout(() => {
+            const remCal = state.caloriesTarget - state.caloriesConsumed;
+            const prayersDone = state.prayers.filter(Boolean).length;
+            const remStudy = Math.max(0, state.studyTarget - state.studyHours);
+            const isAr = state.lang === 'ar';
+
+            let reply = '';
+            if (prompt.includes('10') || prompt.includes('سعر') || prompt.includes('نحف') || prompt.toLowerCase().includes('weight') || prompt.toLowerCase().includes('cal')) {
+                reply = isAr
+                    ? `📊 **تحليل هدف خسارة 10 كجم:**\n• استهلكت اليوم **${state.caloriesConsumed}** من أصل **${state.caloriesTarget}** سعرة (متبقي لك **${Math.max(0, remCal)}** سعرة).\n• لخسارة 10 كجم في شهر: التزم بعجز سعرات يومي، اشرب 3 لتر ماء، وامشِ 45 دقيقة يومياً.\n• لقد خسرت حتى الآن **${state.weightLost} كجم** — استمر!`
+                    : `📊 **10kg Weight Loss Analysis:**\n• You consumed **${state.caloriesConsumed}/${state.caloriesTarget}** kcal today (**${Math.max(0, remCal)}** kcal left).\n• Tip: Prioritize high protein in your remaining calories, drink 3L water, and walk 45 mins.\n• Total lost so far: **${state.weightLost} kg** — keep going!`;
+            } else if (prompt.includes('دراسة') || prompt.includes('8') || prompt.toLowerCase().includes('study')) {
+                reply = isAr
+                    ? `⏱️ **خطة إنجاز ${state.studyTarget} ساعات دراسة:**\n• أنجزت حتى الآن **${state.studyHours} ساعات** ومتبقي **${remStudy} ساعات**.\n• قسّم المتبقي إلى جلسات (50 دقيقة تركيز + 10 دقائق راحة) وابدأ بالمادة الأصعب الآن.`
+                    : `⏱️ **${state.studyTarget}-Hour Study Plan:**\n• Completed: **${state.studyHours}h**, Remaining: **${remStudy}h**.\n• Split remaining time into 50/10 Pomodoro blocks starting with your hardest topic.`;
+            } else {
+                reply = isAr
+                    ? `✨ **تقييم يومك الحالي:**\n• 🕌 الصلوات: **${prayersDone}/5**\n• 📚 الدراسة: **${state.studyHours}/${state.studyTarget} ساعات**\n• 🔥 السعرات: **${state.caloriesConsumed}/${state.caloriesTarget}**\nأداؤك رائع! ركّز على إتمام ما تبقى قبل منتصف الليل ليتم أرشفته في إنجازاتك.`
+                    : `✨ **Today's Snapshot:**\n• 🕌 Prayers: **${prayersDone}/5**\n• 📚 Study: **${state.studyHours}/${state.studyTarget}h**\n• 🔥 Calories: **${state.caloriesConsumed}/${state.caloriesTarget}**\nGreat momentum! Finish your remaining targets before midnight.`;
+            }
+            appendChatBubble(reply, false);
+        }, 400);
+    }
+
+    // --- RENDER UI ---
+    function renderAll() {
+        const t = i18n[state.lang];
+        const shell = document.getElementById('appShell');
+        document.documentElement.dir = t.dir;
+        document.documentElement.lang = state.lang;
+        shell.classList.toggle('dark', state.dark);
+
+        // Date & Clock
+        const now = new Date();
+        document.getElementById('clockDisplay').textContent = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        document.getElementById('dateSubtitle').textContent = now.toLocaleDateString(state.lang === 'ar' ? 'ar-EG' : 'en-US', { weekday: 'long', month: 'short', day: 'numeric' });
+
+        // Static Labels
+        document.getElementById('langBtn').textContent = t.langBtn;
+        document.getElementById('newDayBtn').textContent = t.newDayBtn;
+        document.getElementById('navToday').textContent = t.tabs.today;
+        document.getElementById('navGoals').textContent = t.tabs.goals;
+        document.getElementById('navAI').textContent = t.tabs.ai;
+        document.getElementById('navStats').textContent = t.tabs.stats;
+        updateHeaderTitle();
+
+        // Summary Ring
+        const pct = calculateOverallPercent();
+        const prayersDone = state.prayers.filter(Boolean).length;
+        document.getElementById('summaryTitle').textContent = t.summaryTitle;
+        document.getElementById('resetNote').textContent = t.resetNote;
+        document.getElementById('prayerCountText').textContent = `${prayersDone}/5`;
+        document.getElementById('studyCountText').textContent = `${state.studyHours}/${state.studyTarget}h`;
+        document.getElementById('calCountText').textContent = `${state.caloriesConsumed}/${state.caloriesTarget}`;
+        document.getElementById('overallPercent').textContent = `${pct}%`;
+        const offset = 201 - (201 * pct) / 100;
+        document.getElementById('overallRing').style.strokeDashoffset = offset;
+
+        // Prayers
+        document.getElementById('prayersTitle').textContent = t.prayersTitle;
+        document.getElementById('prayersSub').textContent = t.prayersSub;
+        document.getElementById('prayerBadge').textContent = `${prayersDone} / 5`;
+        const prayerContainer = document.getElementById('prayerButtons');
+        prayerContainer.innerHTML = t.prayers.map((name, idx) => `
+            <button onclick="togglePrayer(${idx})" class="py-2.5 px-1 rounded-2xl text-xs font-bold flex flex-col items-center gap-1 transition ${state.prayers[idx] ? 'bg-emerald-500 text-white shadow-sm' : 'bg-gray-500/10 text-gray-500'}">
+                <span>${state.prayers[idx] ? '✓' : '○'}</span>
+                <span>${name}</span>
+            </button>
+        `).join('');
+
+        // Study
+        document.getElementById('studyTitle').textContent = t.studyTitle;
+        document.getElementById('studyGoalLabel').textContent = t.studyGoalLabel(state.studyTarget);
+        document.getElementById('studyTargetHint').textContent = t.studyTargetHint;
+        document.getElementById('studyTargetInput').value = state.studyTarget;
+        document.getElementById('studyDisplay').textContent = `${state.studyHours} / ${state.studyTarget}`;
+        document.getElementById('studyBar').style.width = `${Math.min(100, (state.studyHours / state.studyTarget) * 100)}%`;
+
+        // Daily Tasks
+        document.getElementById('dailyTasksTitle').textContent = t.dailyTasksTitle;
+        document.getElementById('autoResetTag').textContent = t.autoResetTag;
+        document.getElementById('newTaskInput').placeholder = t.newTaskPlaceholder;
+        document.getElementById('dailyTasksList').innerHTML = state.dailyTasks.map(task => `
+            <div class="flex items-center justify-between p-2.5 rounded-xl bg-gray-500/10">
+                <button onclick="toggleDailyTask(${task.id})" class="flex items-center gap-2.5 text-start flex-1">
+                    <span class="w-5 h-5 rounded-full flex items-center justify-center text-xs ${task.done ? 'bg-blue-500 text-white' : 'border border-gray-400'}">${task.done ? '✓' : ''}</span>
+                    <span class="text-xs font-semibold ${task.done ? 'line-through text-gray-400' : ''}">${state.lang === 'ar' ? task.textAr : task.textEn}</span>
+                </button>
+                <button onclick="deleteDailyTask(${task.id})" class="text-gray-400 hover:text-red-500 text-xs px-1.5">✕</button>
+            </div>
+        `).join('');
+
+        // Goals & Calories
+        const remCal = state.caloriesTarget - state.caloriesConsumed;
+        const calPct = Math.min(100, Math.round((state.caloriesConsumed / state.caloriesTarget) * 100));
+        document.getElementById('monthlyGoalBadge').textContent = t.monthlyGoalBadge;
+        document.getElementById('weightGoalTitle').textContent = t.weightGoalTitle;
+        document.getElementById('calRemainingTag').textContent = t.calRemainingTag(remCal);
+        document.getElementById('calConsumedLabel').textContent = t.calConsumedLabel(state.caloriesConsumed, state.caloriesTarget);
+        document.getElementById('calPercentText').textContent = `${calPct}%`;
+        document.getElementById('calBar').style.width = `${calPct}%`;
+        document.getElementById('mealNameInput').placeholder = t.mealPlaceholder;
+        document.getElementById('mealCalInput').placeholder = t.calPlaceholder;
+        document.getElementById('addCalBtn').textContent = t.addBtn;
+        document.getElementById('weightProgressText').textContent = t.weightProgressText(state.weightLost);
+
+        document.getElementById('futureGoalsTitle').textContent = t.futureGoalsTitle;
+        document.getElementById('goalTitleInput').placeholder = t.goalTitlePlaceholder;
+        document.getElementById('goalDurationInput').placeholder = t.goalDurPlaceholder;
+        document.getElementById('addGoalBtn').textContent = t.addGoalBtn;
+        document.getElementById('customGoalsList').innerHTML = state.customGoals.map(g => `
+            <div class="p-3 rounded-2xl bg-gray-500/10 space-y-2">
+                <div class="flex justify-between items-center">
+                    <div>
+                        <p class="text-xs font-bold">${g.title}</p>
+                        <span class="text-[10px] text-gray-400">⏳ ${g.duration}</span>
+                    </div>
+                    <button onclick="incrementGoalProgress(${g.id})" class="text-xs bg-blue-500/15 text-blue-500 font-bold px-2.5 py-1 rounded-full">${g.progress}% +10%</button>
+                </div>
+                <div class="w-full h-2 bg-gray-500/15 rounded-full overflow-hidden">
+                    <div class="h-full bg-blue-500 rounded-full transition-all" style="width: ${g.progress}%"></div>
+                </div>
+            </div>
+        `).join('');
+
+        // AI Labels
+        document.getElementById('aiHeaderTitle').textContent = t.aiHeaderTitle;
+        document.getElementById('aiHeaderSub').textContent = t.aiHeaderSub;
+        document.getElementById('apiKeyToggleBtn').textContent = t.apiKeyToggle;
+        document.getElementById('chipWeight').textContent = t.chipWeight;
+        document.getElementById('chipAnalyze').textContent = t.chipAnalyze;
+        document.getElementById('chipStudy').textContent = t.chipStudy;
+        document.getElementById('aiPromptInput').placeholder = t.aiPlaceholder;
+        document.getElementById('sendAiBtn').textContent = t.sendBtn;
+        if (state.apiKey) document.getElementById('geminiApiKey').value = state.apiKey;
+
+        // Stats & History
+        document.getElementById('streakCount').textContent = state.streak;
+        document.getElementById('totalCompletedCount').textContent = state.totalCompleted;
+        document.getElementById('streakLabel').textContent = t.streakLabel;
+        document.getElementById('completedLabel').textContent = t.completedLabel;
+        document.getElementById('historyTitle').textContent = t.historyTitle;
+        document.getElementById('historySub').textContent = t.historySub;
+        document.getElementById('historyList').innerHTML = state.history.length
+            ? state.history.map(h => `
+                <div class="p-3 rounded-2xl bg-gray-500/10 flex justify-between items-center text-xs">
+                    <div>
+                        <p class="font-bold">${h.date}</p>
+                        <p class="text-[11px] text-gray-400 mt-0.5">🕌 ${h.prayers} | 📚 ${h.study} | 🔥 ${h.calories}</p>
+                    </div>
+                    <span class="font-extrabold text-emerald-500 text-sm">${h.score}</span>
+                </div>
+            `).join('')
+            : `<p class="text-xs text-gray-400 text-center py-4">${t.noHistory}</p>`;
+    }
+
+    // --- INIT ---
+    checkDailyReset(false);
+    renderAll();
+    appendChatBubble(i18n[state.lang].aiWelcome, false);
+    setInterval(() => {
+        checkDailyReset(false);
+        const now = new Date();
+        document.getElementById('clockDisplay').textContent = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }, 30000);
+</script>
+</body>
+</html>
